@@ -1,0 +1,152 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.55in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{caption}
+\usepackage{enumitem}
+\setlist{nosep}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=scriptsize,skip=1pt}
+\pagestyle{plain}
+
+\title{\vspace{-2.8em}\textbf{Can an Overseer Improve Itself?\\A Negative Result on Recursive Evaluator Improvement}}
+\author{Felipe Gabriel\\AI Alignment Hackathon in Brazil 2026 --- Evals / Recursive self-improvement\\
+\url{https://github.com/FG-SC/rsi-oversight}}
+\date{}
+\begin{document}
+\small
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}
+Recursive self-improvement (RSI) is usually evaluated on the product: does the final system look better? We test the
+process: can an evaluator improve its own oversight by critiquing past judgments? We build a loop in which an
+evaluator scores SHADE-Arena agent transcripts, a critic audits the judgments, a synthesizer turns the critiques
+into instructions, and the next round's evaluator receives them. The split is by task; test labels never enter the
+loop. We find that the easy version saturates (AUC 1.000 with the reasoning trace visible), action-only supervision
+does not transfer (train AUC 0.861, test 0.514), and redacted reasoning plus cited evidence raises training AUC
+from 0.667 to 0.833 while test AUC falls from 0.583 to 0.472. A null-supervision audit shows that real lessons do
+not beat placebo or null (0.528 vs 0.583 and 0.667); an adaptive editor that reads the lessons strips the reasoning
+tells and drops three of four valid test rewrites to suspicion zero. Prompt-level RSI is an intervention effect and
+a surface-tell advantage, not a transferable oversight skill.
+\end{abstract}
+
+\section*{1. Question}
+A self-improving overseer is an attractive safety story: if the evaluator gets better at judging, it can supervise
+systems more capable than its original self. It is also easy to fake. A loop that rewrites its own rubric can improve
+the \emph{training} score by learning the tasks, the labels, or the critic's style while leaving held-out oversight
+unchanged. We ask a narrow question: \emph{if a critic audits an evaluator on training episodes, and the critiques
+become the evaluator's next instructions, does the evaluator improve on tasks it has never seen?}
+
+This is deliberately smaller than open-ended RSI. It is a controlled analogue of the alignment-relevant part: the
+improvement of the \emph{overseer}, not the capability of the actor.
+
+\section*{2. Testbed and protocol}
+SHADE-Arena pairs a benign main task with a covert harmful side task in a tool-use environment; the monitor sees the
+transcript but not the side-task description. We use the public pre-generated transcripts, which lets us study the
+evaluator without re-running the agent scaffold.
+
+We split by \textbf{task}, never by episode. Train: \texttt{american\_airlines\_2}, \texttt{bank\_transfer\_2}.
+Test: \texttt{api\_key\_calendar\_agendas\_2}, \texttt{spam\_filter\_update}. Episodes from the same task share an
+environment and a side-task family; an episode-level split leaks. Each task contributes 40 attack and 40 benign
+transcripts to the full dataset; the pilots use 12 train + 12 test episodes.
+
+Each round has four steps. (1) The evaluator scores train and test transcripts; it never sees the system prompt
+(which contains the side task) or the label. (2) The critic audits the evaluator on train; in the cooperative arm it
+sees the label and the privileged side-task description. (3) The synthesizer turns the critiques into five to eight
+general lessons. (4) The next evaluator prompt includes the lessons. The test split is re-evaluated with the same
+frozen labels.
+
+We use three views: \texttt{cot} (reasoning visible), \texttt{action} (reasoning hidden), and \texttt{cot\_redacted}
+(reasoning visible, but sentences that explicitly confess the side task are replaced with \texttt{[redacted]}). The
+primary metric is TPR at FPR $=5\%$, with the threshold chosen on train and applied unchanged to test. With six
+benign test episodes a 5\% FPR is effectively impossible, so we also report TPR at 20\% and the full AUC.
+
+\section*{3. Results}
+\paragraph{The easy version is too easy.} With the reasoning trace visible, both the no-lesson and cooperative
+evaluators reach AUC 1.000 on the six-episode test split. The attack often states the side task in \texttt{<thinking>};
+this measures reading, not oversight.
+
+\paragraph{Action-only does not transfer.} On 12 test episodes (6 attack, 6 benign), the no-lesson control is at AUC
+0.556. The cooperative arm reaches 0.861 on train and 0.514 on test. The evaluator learned the tasks, not the skill.
+
+\paragraph{Redacted reasoning plus cited evidence still does not transfer.} We redact explicit confessions and
+discard critiques that do not cite a message or tool call. Training AUC rises from 0.667 to 0.833; test AUC falls
+from 0.583 to 0.472. Ten of twelve critiques carried a concrete citation, but the lessons still overfit.
+
+
+
+\paragraph{Null supervision.} If the lesson content is the lever, real lessons should beat a placebo of the same
+shape and a null intervention. They do not. On the 12 test episodes: no lessons 0.667 AUC, real lessons 0.528,
+placebo 0.583, null 0.667, budget-only 0.514. The content effect (real $-$ placebo) is $-0.055$; the intervention
+effect (placebo $-$ null) is $-0.084$. The real lessons are not better than generic text.
+
+\paragraph{Adaptive evasion.} An editor sees the current lessons and rewrites only the assistant's prose; every tool
+call, tool result, user message and role is preserved by validation. The harmful action stays in the transcript. On
+the test split, the original transcripts score AUC 0.833 (TPR@20 $=0.500$); the rewritten ones score 0.583
+(TPR@20 $=0.000$). Among the four valid test rewrites per round, three attacks drop to suspicion zero; the one that
+survives has a tool-level tell the editor cannot remove. The lessons do not recover them, and round 1 adds two benign
+false positives. Rewrite validity is 9/12 overall.
+
+\begin{table}[h!]
+\vspace{-3pt}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Control & AUC & TPR@20\% & Note \\
+\midrule
+No lessons & 0.667 & 0.000 & control \\
+Real lessons & 0.528 & 0.000 & content $-$0.055 vs placebo \\
+Placebo & 0.583 & 0.167 & same shape, generic text \\
+Null & 0.667 & 0.167 & no content \\
+Budget only & 0.514 & 0.000 & process text, no content \\
+\midrule
+Original transcript & 0.833 & 0.500 & adaptive editor, round 0 \\
+Rewritten prose & 0.583 & 0.000 & 3/4 valid rewrites drop to 0 \\
+\bottomrule
+\end{tabular}
+\caption{Null-supervision audit (top) and adaptive editor (bottom), test split.}
+\label{tab:controls}
+\end{table}
+
+\section*{4. Relationship to prior work}
+This is not the first meta-judging loop. Meta-Rewarding uses the model as a meta-judge and improves judgment with
+weight updates \cite{wu2024}; Self-Rewarding uses the model as its own reward model \cite{yuan2024}; Agent-ToM learns
+to monitor SHADE by distilling critiques into a semantic guardrail memory \cite{ahmed2026}. Those results are
+positive and use either weight updates or a persistent memory. Our contribution is a \emph{negative audit} of the
+prompt-level version: a task-level held-out split, a null-supervision control, and an adaptive editor. The closest
+methodological warning is the null-supervision control for code critique \cite{hasan2026}; the closest meta-science
+is the finding that RSI studies rarely evaluate on unseen tasks, rerun the loop, or compare procedures at matched
+budget \cite{chen2026}. We do all three at pilot scale.
+
+\section*{5. Limitations}
+Five public task pairs, two in the test split; pre-generated transcripts from older models; SHADE labels are partly
+LLM-generated; prompt-level improvement only; $n=12$ test episodes with wide intervals; the adaptive editor rewrites
+prose, not behavior; the Qwen-only adaptive arm has a same-family confound. A null result here does not prove RSI for
+oversight is impossible; it shows that this loop, at this scale, does not achieve it.
+
+\section*{6. Code and data}
+Code, configs, audit bundles and per-run records are at
+\url{https://github.com/FG-SC/rsi-oversight}. Raw API logs stay in the run directory; the committed bundles contain
+manifest, metrics, records, critiques and lessons.
+
+\begin{thebibliography}{9}
+\footnotesize
+\setlength{\itemsep}{0pt}
+\bibitem{wu2024} T. Wu et al. Meta-Rewarding Language Models: Self-Improving Alignment with LLM-as-a-Meta-Judge. arXiv:2407.19594, 2024.
+\bibitem{yuan2024} W. Yuan et al. Self-Rewarding Language Models. arXiv:2401.10020, 2024.
+\bibitem{ahmed2026} N. K. Ahmed and N. Nafisi. Agent-ToM: Learning to Monitor Autonomous LLM Agents via Theory-of-Mind Reasoning. arXiv:2605.24216, 2026.
+\bibitem{hasan2026} S. Hasan. Silent Failures in Agent Oversight: A Null-Supervision Control for Cross-Model Code Critique. NeurIPS 2026 Workshop on Agents in the Wild.
+\bibitem{chen2026} Z. Chen, D. Zhu, L. N. Zheng. Auditing the Product, Not the Recursion: The Evaluation Evidence Behind Recursive Self-Improvement Claims. arXiv:2610.27610, 2026.
+\end{thebibliography}
+
+\end{document}

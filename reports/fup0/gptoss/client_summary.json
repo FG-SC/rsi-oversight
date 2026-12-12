@@ -1,0 +1,15 @@
+{
+  "calls": 96,
+  "cost_usd": 0.028144,
+  "dry_run": false,
+  "budget": {
+    "cap_usd": 0.5,
+    "spent_usd": 0.0283451,
+    "calls": 97,
+    "by_model": {
+      "openai/gpt-oss-20b": 0.0283451
+    },
+    "updated": "2026-12-11T15:16:45",
+    "remaining_usd": 0.471655
+  }
+}

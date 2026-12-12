@@ -1,0 +1,25 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+pytest-cache-files-*/
+runs/
+*.log
+.DS_Store
+# local voice-cloning artifacts (never commit a voice recording)
+tts-env/
+tts-env2/
+.hf-cache/
+.models/
+voice_output/
+pip-build-env-*/
+pip-build-tracker-*/
+pip-ephem-wheel-cache-*/
+pip-install-*/
+pip-metadata-*/
+pip-unpack-*/
+torchinductor_*/
+paper/animation/audio/*.mp3
+paper/animation/audio/*.wav
+paper/animation/*.mp4

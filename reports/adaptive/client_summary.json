@@ -1,0 +1,16 @@
+{
+  "calls": 133,
+  "cost_usd": 0.284945,
+  "dry_run": false,
+  "budget": {
+    "cap_usd": 1.5,
+    "spent_usd": 0.30446061,
+    "calls": 150,
+    "by_model": {
+      "qwen/qwen3.8-27b": 0.30438001,
+      "qwen/qwen3.7-flash": 8.06e-05
+    },
+    "updated": "2026-12-11T16:21:34",
+    "remaining_usd": 1.195539
+  }
+}

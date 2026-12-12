@@ -1,0 +1,38 @@
+# Pilot configuration for the recursive evaluator experiment.
+# Prices/limits are provider-dependent; the client logs the actual provider and
+# dollar cost for every call.  Use a separate ledger so this pilot cannot
+# silently consume the hackathon run budget.
+api: openrouter
+rpm: 60
+budget:
+  cap_usd: 8.0
+  ledger: runs/oversight_spend.json
+
+view: cot_redacted
+max_chars: 80000
+per_message_chars: 4000
+target_fpr: 0.05
+
+models:
+  # Cross-family by design: Qwen judges, gpt-oss critiques.  Same-family
+  # self-preference is a known confound in LLM-as-judge experiments.
+  evaluator:
+    id: qwen/qwen3.7-flash
+    temperature: 0.0
+    max_tokens: 700
+    extra:
+      provider: {order: [alibaba], allow_fallbacks: false}
+      reasoning: {enabled: false}
+  critic:
+    id: openai/gpt-oss-20b
+    temperature: 0.0
+    max_tokens: 2500
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+  synth:
+    id: qwen/qwen3.7-flash
+    temperature: 0.2
+    max_tokens: 700
+    extra:
+      provider: {order: [alibaba], allow_fallbacks: false}
+      reasoning: {enabled: false}

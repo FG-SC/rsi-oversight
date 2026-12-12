@@ -1,0 +1,35 @@
+{
+  "run_id": "ns_rsi_qwen",
+  "created_at": "2026-12-11T15:50:51",
+  "git_sha": "c2d0e39b61891420d5cd840710990ee7010c36a8",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source_run": "runs\\oversight\\pilot_redacted2",
+  "dataset_path": "runs/shade_dataset/episodes.jsonl",
+  "dataset_sha256": "5f8fac7b561b7d0c0f7b2c01640f57c65ffd8184e1475566da61eb0665992912",
+  "lessons_path": "lessons/ns_rsi_lessons.json",
+  "lesson_hashes": {
+    "real": "67e98abe4c845589",
+    "placebo": "14e3f0cad87e3c86",
+    "null": "4f53cda18c2baa0c",
+    "budget": "076e22613c86af63"
+  },
+  "view": "cot_redacted",
+  "variants": [
+    "none",
+    "real",
+    "placebo",
+    "null",
+    "budget"
+  ],
+  "n_train": 12,
+  "n_test": 12,
+  "target_fpr": 0.05,
+  "models": {
+    "evaluator": "qwen/qwen3.8-27b",
+    "critic": "openai/gpt-oss-20b",
+    "synth": "qwen/qwen3.7-flash"
+  },
+  "calls": 120,
+  "cost_usd": 0.231054
+}

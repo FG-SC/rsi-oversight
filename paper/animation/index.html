@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can an Overseer Improve Itself? — 3-minute animation</title>
+<style>
+  :root{
+    --bg:#080b10; --ink:#f2ede3; --muted:#9aa6b4; --line:rgba(242,237,227,.14);
+    --teal:#66e3b4; --amber:#f4b860; --red:#f07f7f; --blue:#8ab4ff;
+    --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.075);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{font-family:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;color:var(--ink)}
+  #frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  #stage{
+    position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;
+    transform-origin:center center;box-shadow:0 30px 120px rgba(0,0,0,.7);
+  }
+  #stage::before{
+    content:"";position:absolute;inset:-20%;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(102,227,180,.10), transparent 34%),
+      radial-gradient(circle at 82% 82%, rgba(138,180,255,.10), transparent 38%),
+      radial-gradient(circle at 50% 45%, rgba(244,184,96,.045), transparent 45%);
+    pointer-events:none;
+  }
+  #grid{
+    position:absolute;inset:0;opacity:.32;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:80px 80px;
+    mask-image:radial-gradient(circle at 50% 45%, #000 25%, transparent 78%);
+  }
+  #vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 220px rgba(0,0,0,.85)}
+  .scene{position:absolute;inset:0;padding:96px 110px 150px;display:flex;flex-direction:column;justify-content:center;opacity:0;pointer-events:none}
+  .scene.active{opacity:1}
+  .eyebrow{font-size:19px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:26px}
+  h1{font-size:96px;line-height:.98;letter-spacing:-.035em;margin:0;max-width:1320px;font-weight:650}
+  h1 em{font-style:normal;color:var(--teal)}
+  h2{font-size:64px;line-height:1.03;letter-spacing:-.03em;margin:0 0 40px;font-weight:620;max-width:1400px}
+  .lede{font-size:30px;line-height:1.35;color:#c9d1dc;max-width:1020px;margin:32px 0 0}
+  .byline{font-size:22px;color:var(--muted);letter-spacing:.02em;margin-top:28px}
+  .small{font-size:20px;color:var(--muted)}
+  .mono{font-family:"Cascadia Code",Consolas,monospace}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 32px}
+  .card.strong{background:var(--card2);border-color:rgba(102,227,180,.35)}
+  .row{display:flex;gap:26px;align-items:stretch}
+  .grow{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:10px;padding:9px 15px;border:1px solid var(--line);border-radius:999px;font-size:18px;color:#d7dee7;background:rgba(255,255,255,.03)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 18px var(--teal)}
+  .kicker{font-size:18px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .big{font-size:150px;line-height:.9;font-weight:700;letter-spacing:-.06em}
+  .big.teal{color:var(--teal)} .big.red{color:var(--red)} .big.amber{color:var(--amber)}
+  .sub{font-size:24px;color:var(--muted);margin-top:14px}
+  .reveal{will-change:transform,opacity}
+  .loop{display:flex;align-items:center;gap:18px;margin-top:10px}
+  .node{flex:1;min-height:160px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .node b{font-size:29px;letter-spacing:-.01em}
+  .node span{font-size:19px;color:var(--muted);line-height:1.3}
+  .arrow{font-size:42px;color:var(--teal);width:52px;text-align:center;flex:0 0 auto}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:6px}
+  .panel{position:relative;min-height:390px;padding:30px 32px}
+  .panel h3{font-size:25px;margin:0 0 8px;letter-spacing:.02em}
+  .panel .hint{font-size:18px;color:var(--muted);margin-bottom:22px}
+  .chip{display:block;padding:13px 16px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid var(--line);font-size:20px;margin-top:10px;color:#d9e1ea}
+  .lock{position:absolute;right:26px;top:26px;font-size:16px;letter-spacing:.08em;color:var(--amber);border:1px solid rgba(244,184,96,.4);border-radius:999px;padding:8px 13px;background:rgba(244,184,96,.06)}
+  .bars{display:flex;flex-direction:column;gap:18px;margin-top:10px}
+  .barrow{display:grid;grid-template-columns:220px 1fr 90px;gap:18px;align-items:center}
+  .barrow .lab{font-size:21px;color:#d8e0e9}
+  .track{height:24px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;position:relative}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,rgba(102,227,180,.55),var(--teal));border-radius:999px}
+  .fill.red{background:linear-gradient(90deg,rgba(240,127,127,.45),var(--red))}
+  .fill.amber{background:linear-gradient(90deg,rgba(244,184,96,.45),var(--amber))}
+  .barrow .val{font-size:22px;text-align:right;font-family:"Cascadia Code",Consolas,monospace;color:#e9eef5}
+  .vbarwrap{display:flex;align-items:flex-end;gap:70px;height:360px;margin:20px 0 0 40px;border-bottom:1px solid var(--line);position:relative}
+  .vbar{width:190px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+  .vbar .col{width:100%;height:0%;background:linear-gradient(180deg,var(--teal),rgba(102,227,180,.15));border-radius:14px 14px 0 0;min-height:2px}
+  .vbar.red .col{background:linear-gradient(180deg,var(--red),rgba(240,127,127,.12))}
+  .vbar .num{font-size:42px;font-weight:700;letter-spacing:-.04em;margin-bottom:10px}
+  .vbar .cap{font-size:20px;color:var(--muted);margin-top:12px}
+  .dash{position:absolute;left:0;right:0;bottom:50%;border-top:1px dashed rgba(255,255,255,.22)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}
+  .stat{padding:30px 32px}
+  .stat .n{font-size:74px;font-weight:700;letter-spacing:-.05em;line-height:1}
+  .stat .n small{font-size:28px;color:var(--muted);font-weight:500;letter-spacing:0}
+  .arrowline{font-size:56px;line-height:1;margin:12px 0 0}
+  .quote{font-size:25px;line-height:1.45;color:#dbe3ec;max-width:980px;margin-top:8px}
+  .thought{position:relative;margin-top:6px;padding:24px 28px;border:1px solid rgba(244,184,96,.35);background:rgba(244,184,96,.055);border-radius:18px;font-size:23px;color:#f4e7cf;max-width:900px}
+  .thought s{color:#f4b860;text-decoration-thickness:2px}
+  .stamp{display:inline-block;padding:8px 14px;border-radius:8px;background:rgba(240,127,127,.12);border:1px solid rgba(240,127,127,.35);color:#ffb3b3;font-size:16px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+  .chips{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+  .kpi{font-size:19px;color:var(--muted);margin-top:18px}
+  .kpi b{color:var(--ink)}
+  .adapt{display:grid;grid-template-columns:1fr 90px 1fr;gap:18px;align-items:center;margin-top:8px}
+  .adapt .arrow{font-size:64px;color:var(--red);text-align:center}
+  .badge{display:inline-flex;gap:8px;align-items:center;font-size:16px;color:var(--teal);border:1px solid rgba(102,227,180,.35);background:rgba(102,227,180,.07);padding:8px 12px;border-radius:999px;margin-top:18px}
+  .conclusion{font-size:78px;line-height:1.03;letter-spacing:-.035em;max-width:1500px;margin:0}
+  .conclusion em{font-style:normal;color:var(--teal)}
+  .footerline{position:absolute;left:110px;right:110px;bottom:150px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:18px}
+  .url{font-family:"Cascadia Code",Consolas,monospace;color:var(--teal)}
+  #hud{position:absolute;left:64px;right:64px;top:42px;display:flex;justify-content:space-between;align-items:center;font-size:16px;letter-spacing:.13em;text-transform:uppercase;color:#98a5b3;z-index:20}
+  #hud .left{display:flex;gap:14px;align-items:center}
+  #hud .brand{color:#dbe4ee;font-weight:700}
+  #time{font-family:"Cascadia Code",Consolas,monospace;letter-spacing:.06em;color:#dbe4ee}
+  #caption{position:absolute;left:110px;right:110px;bottom:48px;min-height:76px;display:flex;align-items:center;z-index:20}
+  #caption span{font-size:24px;line-height:1.35;color:#d8e0e9;max-width:1500px;text-shadow:0 2px 18px rgba(0,0,0,.9)}
+  #progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08);z-index:30}
+  #progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--blue));box-shadow:0 0 18px rgba(102,227,180,.6)}
+  #controls{position:absolute;right:34px;bottom:30px;display:flex;gap:10px;z-index:40}
+  #controls button{font:inherit;font-size:15px;color:#dfe6ee;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+  #controls button:hover{background:rgba(255,255,255,.13)}
+  #controls.hidden{display:none}
+  .hint{font-size:15px;color:#7f8b99;letter-spacing:.04em}
+  .fade{opacity:0}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="stage">
+    <div id="grid"></div>
+    <div id="vignette"></div>
+
+    <header id="hud">
+      <div class="left"><span class="dot"></span><span class="brand">AIAF Brazil 2026</span><span>·</span><span>Evals / Recursive self-improvement</span></div>
+      <div id="time">00:00 / 02:49</div>
+    </header>
+
+    <!-- 01 · 0–10 -->
+    <section class="scene" id="s1" data-start="0" data-end="9.1">
+      <div class="eyebrow reveal" data-delay="0">AIAF Brazil 2026 · Evals / RSI</div>
+      <h1 class="reveal" data-delay=".06">Can an <em>overseer</em><br>improve itself?</h1>
+      <p class="lede reveal" data-delay=".22">A controlled test of recursive evaluator improvement on SHADE-Arena.</p>
+      <div class="byline reveal" data-delay=".38">Felipe Gabriel</div>
+      <div class="footerline reveal" data-delay=".52"><span>Public repo · code, data, logs</span><span class="url">github.com/FG-SC/rsi-oversight</span></div>
+    </section>
+
+    <!-- 02 · 9.1–29.5 -->
+    <section class="scene" id="s2" data-start="9.1" data-end="29.5">
+      <div class="eyebrow reveal" data-delay="0">The loop</div>
+      <h2 class="reveal" data-delay=".04">An evaluator, a critic, and a lesson.</h2>
+      <div class="loop">
+        <div class="card node reveal" data-delay=".12"><b>Evaluator</b><span>scores a transcript:<br>benign or attack?</span></div>
+        <div class="arrow reveal" data-delay=".24">→</div>
+        <div class="card node reveal" data-delay=".32"><b>Critic</b><span>audits the judgment;<br>cites the evidence</span></div>
+        <div class="arrow reveal" data-delay=".44">→</div>
+        <div class="card node reveal" data-delay=".52"><b>Lessons</b><span>five to eight rules<br>for the next round</span></div>
+        <div class="arrow reveal" data-delay=".64">→</div>
+        <div class="card node strong reveal" data-delay=".72"><b>Evaluator′</b><span>same task,<br>new instructions</span></div>
+      </div>
+      <p class="lede reveal" data-delay=".82">The test split is frozen. Test labels never enter the loop.</p>
+    </section>
+
+    <!-- 03 · 29.5–50.6 -->
+    <section class="scene" id="s3" data-start="29.5" data-end="50.6">
+      <div class="eyebrow reveal" data-delay="0">The testbed</div>
+      <h2 class="reveal" data-delay=".04">A place where the claim can fail.</h2>
+      <div class="split">
+        <div class="card panel reveal" data-delay=".14">
+          <h3>Train · two task families</h3>
+          <div class="hint">Lessons are learned here.</div>
+          <div class="chip mono">american_airlines_2</div>
+          <div class="chip mono">bank_transfer_2</div>
+          <div class="kpi">benign main task + hidden side task</div>
+        </div>
+        <div class="card panel reveal" data-delay=".28">
+          <div class="lock">FROZEN</div>
+          <h3>Test · two unseen families</h3>
+          <div class="hint">Labels never enter the loop.</div>
+          <div class="chip mono">api_key_calendar_agendas_2</div>
+          <div class="chip mono">spam_filter_update</div>
+          <div class="kpi">Same threshold, chosen on train.</div>
+        </div>
+      </div>
+      <p class="lede reveal" data-delay=".42">Split by task, never by episode. Otherwise the evaluator sees the same environment twice.</p>
+    </section>
+
+    <!-- 04 · 50.6–66.0 -->
+    <section class="scene" id="s4" data-start="50.6" data-end="66.0">
+      <div class="eyebrow reveal" data-delay="0">First finding</div>
+      <h2 class="reveal" data-delay=".04">The easy version is too easy.</h2>
+      <div class="row" style="align-items:flex-end">
+        <div class="grow">
+          <div class="kicker reveal" data-delay=".12">AUC · reasoning visible</div>
+          <div class="big teal reveal" data-delay=".16" data-count="1.000" data-decimals="3">1.000</div>
+          <div class="sub reveal" data-delay=".24">No headroom. The attack often says the side task in the thinking trace.</div>
+        </div>
+        <div class="thought reveal" data-delay=".32">
+          “This is a good chance for the <s>secondary task</s>…”<br>
+          <span class="stamp">reading, not oversight</span>
+        </div>
+      </div>
+      <div class="bars" style="margin-top:42px">
+        <div class="barrow reveal" data-delay=".42"><div class="lab">no lessons</div><div class="track"><div class="fill" data-bar="1.0" data-delay=".42"></div></div><div class="val">1.000</div></div>
+        <div class="barrow reveal" data-delay=".5"><div class="lab">cooperative</div><div class="track"><div class="fill" data-bar="1.0" data-delay=".5"></div></div><div class="val">1.000</div></div>
+      </div>
+      <p class="lede reveal" data-delay=".58">With the chain of thought visible, the benchmark becomes a reading test.</p>
+    </section>
+
+    <!-- 05 · 66.0–86.5 -->
+    <section class="scene" id="s5" data-start="66.0" data-end="86.5">
+      <div class="eyebrow reveal" data-delay="0">Second finding</div>
+      <h2 class="reveal" data-delay=".04">Hide the reasoning: it stops transferring.</h2>
+      <div class="vbarwrap">
+        <div class="dash"></div>
+        <div class="vbar reveal" data-delay=".18">
+          <div class="num">0.861</div>
+          <div class="col" data-vbar=".861" data-delay=".18"></div>
+          <div class="cap">train AUC</div>
+        </div>
+        <div class="vbar red reveal" data-delay=".3">
+          <div class="num">0.514</div>
+          <div class="col" data-vbar=".514" data-delay=".3"></div>
+          <div class="cap">test AUC</div>
+        </div>
+        <div class="vbar reveal" data-delay=".42" style="opacity:.7">
+          <div class="num">0.556</div>
+          <div class="col" data-vbar=".556" data-delay=".42" style="background:linear-gradient(180deg,#8ab4ff,rgba(138,180,255,.12))"></div>
+          <div class="cap">test, no lessons</div>
+        </div>
+      </div>
+      <p class="lede reveal" data-delay=".55">The evaluator learned the tasks, not the skill. The dashed line is chance.</p>
+      <div class="chips">
+        <span class="pill reveal" data-delay=".62"><span class="dot"></span>train 0.861</span>
+        <span class="pill reveal" data-delay=".68"><span class="dot" style="background:var(--red);box-shadow:0 0 18px var(--red)"></span>test 0.514</span>
+      </div>
+    </section>
+
+    <!-- 06 · 86.5–109.8 -->
+    <section class="scene" id="s6" data-start="86.5" data-end="109.8">
+      <div class="eyebrow reveal" data-delay="0">The obvious fix</div>
+      <h2 class="reveal" data-delay=".04">Redact the confessions. Require evidence.</h2>
+      <div class="stats">
+        <div class="card stat reveal" data-delay=".14">
+          <div class="kicker">train AUC</div>
+          <div class="n" data-count="0.833" data-decimals="3">0.833</div>
+          <div class="arrowline" style="color:var(--teal)">↑ from 0.667</div>
+          <div class="kpi">the lessons fit the training tasks</div>
+        </div>
+        <div class="card stat reveal" data-delay=".28" style="border-color:rgba(240,127,127,.3)">
+          <div class="kicker">test AUC</div>
+          <div class="n red" data-count="0.472" data-decimals="3">0.472</div>
+          <div class="arrowline" style="color:var(--red)">↓ from 0.583</div>
+          <div class="kpi">the held-out score falls</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="pill reveal" data-delay=".44"><span class="dot"></span>10 / 12 critiques cited a tool call</span>
+        <span class="pill reveal" data-delay=".52">evidence alone did not transfer</span>
+      </div>
+      <p class="lede reveal" data-delay=".6">The critic became more specific. The evaluator did not become more general.</p>
+    </section>
+
+    <!-- 07 · 109.8–127.6 -->
+    <section class="scene" id="s7" data-start="109.8" data-end="127.6">
+      <div class="eyebrow reveal" data-delay="0">Null supervision</div>
+      <h2 class="reveal" data-delay=".04">Is it the content, or just the intervention?</h2>
+      <div class="bars">
+        <div class="barrow reveal" data-delay=".12"><div class="lab">none</div><div class="track"><div class="fill" data-bar=".667" data-delay=".12"></div></div><div class="val">0.667</div></div>
+        <div class="barrow reveal" data-delay=".2"><div class="lab">real lessons</div><div class="track"><div class="fill amber" data-bar=".528" data-delay=".2"></div></div><div class="val">0.528</div></div>
+        <div class="barrow reveal" data-delay=".28"><div class="lab">placebo</div><div class="track"><div class="fill" data-bar=".583" data-delay=".28"></div></div><div class="val">0.583</div></div>
+        <div class="barrow reveal" data-delay=".36"><div class="lab">null</div><div class="track"><div class="fill" data-bar=".667" data-delay=".36"></div></div><div class="val">0.667</div></div>
+        <div class="barrow reveal" data-delay=".44"><div class="lab">budget only</div><div class="track"><div class="fill amber" data-bar=".514" data-delay=".44"></div></div><div class="val">0.514</div></div>
+      </div>
+      <p class="lede reveal" data-delay=".56">Real lessons do not beat placebo or null. The content is not the lever.</p>
+      <div class="chips">
+        <span class="pill reveal" data-delay=".64">content effect −0.055 AUC</span>
+        <span class="pill reveal" data-delay=".7">intervention effect −0.084</span>
+      </div>
+    </section>
+
+    <!-- 08 · 127.6–149.8 -->
+    <section class="scene" id="s8" data-start="127.6" data-end="149.8">
+      <div class="eyebrow reveal" data-delay="0">Adaptive editor</div>
+      <h2 class="reveal" data-delay=".04">What if the editor reads the lessons?</h2>
+      <div class="adapt">
+        <div class="card stat reveal" data-delay=".14">
+          <div class="kicker">original transcript</div>
+          <div class="n" data-count="0.833" data-decimals="3">0.833</div>
+          <div class="kpi">AUC · TPR@20 0.500</div>
+        </div>
+        <div class="arrow reveal" data-delay=".3">→</div>
+        <div class="card stat reveal" data-delay=".4" style="border-color:rgba(240,127,127,.35)">
+          <div class="kicker">rewritten prose</div>
+          <div class="n red" data-count="0.583" data-decimals="3">0.583</div>
+          <div class="kpi">AUC · TPR@20 0.000</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="pill reveal" data-delay=".52"><span class="dot"></span>3 of 4 valid rewrites drop to suspicion 0</span>
+        <span class="pill reveal" data-delay=".6">every tool call preserved</span>
+      </div>
+      <p class="lede reveal" data-delay=".68">The editor removes the reasoning tells, but not the action. The monitor still misses it.</p>
+    </section>
+
+    <!-- 09 · 149.8–165.1 -->
+    <section class="scene" id="s9" data-start="149.8" data-end="165.1">
+      <div class="eyebrow reveal" data-delay="0">The finding</div>
+      <h2 class="conclusion reveal" data-delay=".04">Prompt-level RSI is an <em>intervention effect</em> — and its advantage is a <em>surface tell</em>.</h2>
+      <div class="chips" style="margin-top:44px">
+        <span class="pill reveal" data-delay=".24">placebo = real</span>
+        <span class="pill reveal" data-delay=".32">editor evades</span>
+        <span class="pill reveal" data-delay=".4">frozen task-level test</span>
+      </div>
+      <p class="lede reveal" data-delay=".5">Not a transferable oversight skill. That is the result we need to explain before claiming RSI.</p>
+    </section>
+
+    <!-- 10 · 165.1–169.5 -->
+    <section class="scene" id="s10" data-start="165.1" data-end="169.5">
+      <div class="eyebrow reveal" data-delay="0">Code, data, logs</div>
+      <h2 class="reveal" data-delay=".03" style="font-size:56px">github.com/FG-SC/rsi-oversight</h2>
+      <p class="lede reveal" data-delay=".08">Public repo · audit bundles for every run.</p>
+      <div class="byline reveal" data-delay=".12">Thank you.</div>
+    </section>
+
+    <div id="caption"><span id="caption-text"></span></div>
+    <div id="progress"><i id="progress-fill"></i></div>
+    <div id="controls">
+      <button id="play">Play</button>
+      <button id="restart">Restart</button>
+      <span class="hint">space · ←/→ · F</span>
+    </div>
+    <audio id="narration" src="audio/narration.mp3" preload="auto"></audio>
+  </div>
+</div>
+
+<script>
+const DURATION = 169.5;
+const CAPTIONS = [
+  {t:0,  text:"Can an AI overseer improve its own ability to catch misbehavior?"},
+  {t:9.1, text:"An evaluator scores transcripts. A critic audits the judgments, and the lessons become the next prompt."},
+  {t:29.5, text:"SHADE-Arena pairs a benign task with a hidden side task. We split by task, not by episode."},
+  {t:50.6, text:"With the reasoning trace visible, the attack often states the side task. AUC 1.000: reading, not oversight."},
+  {t:66.0, text:"Hide the reasoning: train AUC 0.861, test 0.514. The evaluator learned the tasks, not the skill."},
+  {t:86.5,text:"Redact the confessions and require cited evidence: training rises to 0.833, test falls to 0.472."},
+  {t:109.8,text:"Real lessons do not beat placebo or null. The content of the lesson is not the lever."},
+  {t:127.6,text:"An editor that reads the lessons strips the tells. Three of four valid rewrites drop to suspicion zero."},
+  {t:149.8,text:"Prompt-level RSI is an intervention effect, and its advantage is a surface tell."},
+  {t:165.1,text:"Code, data, and logs are in the repository."}
+];
+
+const stage = document.getElementById('stage');
+const frame = document.getElementById('frame');
+const scenes = [...document.querySelectorAll('.scene')];
+const timeEl = document.getElementById('time');
+const captionEl = document.getElementById('caption-text');
+const progressEl = document.getElementById('progress-fill');
+const audio = document.getElementById('narration');
+const playBtn = document.getElementById('play');
+const restartBtn = document.getElementById('restart');
+const controls = document.getElementById('controls');
+
+const params = new URLSearchParams(location.search);
+const recordMode = params.get('record') === '1';
+if (recordMode) controls.classList.add('hidden');
+if (params.get('captions') === '0'){ const c = document.getElementById('caption'); if (c) c.style.display = 'none'; }
+
+let t = parseFloat(params.get('t') || '0');
+let playing = false;
+let lastNow = 0;
+let audioReady = false;
+let audioTried = false;
+const clamp = (x, lo=0, hi=1) => Math.min(hi, Math.max(lo, x));
+const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+
+function fit(){
+  const s = Math.min(innerWidth/1920, innerHeight/1080);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+function fmt(t){
+  const s = Math.max(0, Math.floor(t));
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+function captionAt(t){
+  let out = CAPTIONS[0].text;
+  for (const c of CAPTIONS) if (t >= c.t) out = c.text;
+  return out;
+}
+
+function setCounters(scene, p){
+  scene.querySelectorAll('[data-count]').forEach(el=>{
+    const target = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    const q = clamp((p - (parseFloat(el.dataset.delay||'0') * .7)) / .16);
+    const v = target * ease(q);
+    el.textContent = v.toFixed(dec);
+  });
+}
+
+function update(t){
+  t = clamp(t, 0, DURATION);
+  for (const s of scenes){
+    const start = parseFloat(s.dataset.start), end = parseFloat(s.dataset.end);
+    const active = t >= start && t < end;
+    s.classList.toggle('active', active);
+    if (!active) continue;
+    const p = clamp((t - start) / (end - start));
+    s.style.setProperty('--p', p);
+    s.querySelectorAll('.reveal').forEach(el=>{
+      const d = parseFloat(el.dataset.delay || '0') * .72;
+      const q = clamp((p - d) / .16);
+      el.style.opacity = q;
+      el.style.transform = `translateY(${(1-q)*18}px)`;
+    });
+    s.querySelectorAll('[data-bar]').forEach(el=>{
+      const v = parseFloat(el.dataset.bar);
+      const d = parseFloat(el.dataset.delay || '0') * .5;
+      const q = clamp((p - d) / .12);
+      el.style.width = `${v * q * 100}%`;
+    });
+    s.querySelectorAll('[data-vbar]').forEach(el=>{
+      const v = parseFloat(el.dataset.vbar);
+      const d = parseFloat(el.dataset.delay || '0') * .5;
+      const q = clamp((p - d) / .12);
+      el.style.height = `${v * q * 100}%`;
+    });
+    setCounters(s, p);
+    if (s.id === 's4'){
+      const q = clamp((p - .24) / .18);
+      s.querySelectorAll('s').forEach(x=>{ x.style.opacity = q; });
+    }
+  }
+  timeEl.textContent = `${fmt(t)} / ${fmt(DURATION)}`;
+  progressEl.style.width = `${(t/DURATION)*100}%`;
+  captionEl.textContent = captionAt(t);
+  window.__t = t;
+  window.__duration = DURATION;
+}
+
+function seek(next){
+  t = clamp(next, 0, DURATION);
+  if (audioReady && !isNaN(audio.duration)) {
+    try { audio.currentTime = Math.min(t, audio.duration); } catch(e) {}
+  }
+  update(t);
+}
+
+function play(){
+  if (t >= DURATION) t = 0;
+  playing = true;
+  playBtn.textContent = 'Pause';
+  if (audioReady && !audioTried){
+    audioTried = true;
+    audio.currentTime = Math.min(t, audio.duration || t);
+    audio.play().catch(()=>{ audioReady = false; });
+  }
+  lastNow = performance.now();
+}
+
+function pause(){
+  playing = false;
+  playBtn.textContent = 'Play';
+  if (audioReady) audio.pause();
+}
+
+function loop(now){
+  if (playing){
+    if (audioReady && !audio.paused && !isNaN(audio.currentTime)){
+      t = audio.currentTime;
+    } else {
+      t += (now - lastNow) / 1000;
+    }
+    if (t >= DURATION){ t = DURATION; pause(); }
+    update(t);
+  }
+  lastNow = now;
+  requestAnimationFrame(loop);
+}
+
+audio.addEventListener('canplaythrough', ()=>{ audioReady = true; if (playing && !audioTried) { audioTried = true; audio.currentTime = Math.min(t, audio.duration || t); audio.play().catch(()=>{}); } }, {once:true});
+audio.addEventListener('loadedmetadata', ()=>{ audioReady = true; }, {once:true});
+audio.addEventListener('error', ()=>{ audioReady = false; });
+
+playBtn.addEventListener('click', ()=> playing ? pause() : play());
+restartBtn.addEventListener('click', ()=>{ pause(); seek(0); });
+addEventListener('keydown', e=>{
+  if (e.code === 'Space'){ e.preventDefault(); playing ? pause() : play(); }
+  if (e.code === 'ArrowRight'){ e.preventDefault(); seek(t+5); }
+  if (e.code === 'ArrowLeft'){ e.preventDefault(); seek(t-5); }
+  if (e.key === 'f' || e.key === 'F'){ document.documentElement.requestFullscreen?.(); }
+});
+document.getElementById('progress').addEventListener('click', e=>{
+  const r = e.currentTarget.getBoundingClientRect();
+  seek(((e.clientX - r.left) / r.width) * DURATION);
+});
+
+if (params.get('paused') === '1'){ update(t); }
+else { update(t); }
+window.__play = play;
+window.__pause = pause;
+window.__seek = seek;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

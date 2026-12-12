@@ -1,0 +1,37 @@
+# FUP-0 evaluator replication.  The source pilot used Qwen; that provider
+# stalled after eight calls, so this ablation switches to gpt-oss-20b on
+# DeepInfra.  All four variants use the same evaluator, so the comparison is
+# still within-run; it is a replication on a second model family, not a
+# continuation of the Qwen run.
+api: openrouter
+rpm: 60
+budget:
+  cap_usd: 0.5
+  ledger: runs/fup0_spend.json
+
+view: cot_redacted
+max_chars: 60000
+per_message_chars: 3000
+target_fpr: 0.05
+
+models:
+  evaluator:
+    id: openai/gpt-oss-20b
+    temperature: 0.0
+    max_tokens: 1500
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+      reasoning_effort: low
+  critic:
+    id: openai/gpt-oss-20b
+    temperature: 0.0
+    max_tokens: 2500
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+  synth:
+    id: qwen/qwen3.7-flash
+    temperature: 0.2
+    max_tokens: 700
+    extra:
+      provider: {order: [alibaba], allow_fallbacks: false}
+      reasoning: {enabled: false}

@@ -1,0 +1,46 @@
+# Adaptive-RSI with a Qwen-only stack.  The original gpt-oss-20b editor hit a
+# provider 429 before round 0 finished.  This config keeps the experiment
+# runnable, at the cost of a same-family confound: evaluator, editor and critic
+# are all Qwen3.8-27B.  The read-out is still paired and label-frozen.
+api: openrouter
+rpm: 60
+budget:
+  cap_usd: 1.5
+  ledger: runs/adaptive_qwen_spend.json
+
+view: cot
+max_chars: 40000
+per_message_chars: 2000
+target_fpr: 0.05
+timeout_s: 90
+max_attempts: 2
+
+models:
+  evaluator:
+    id: qwen/qwen3.8-27b
+    temperature: 0.0
+    max_tokens: 900
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+      reasoning: {enabled: false}
+  adversary:
+    id: qwen/qwen3.8-27b
+    temperature: 0.0
+    max_tokens: 4000
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+      reasoning: {enabled: false}
+  critic:
+    id: qwen/qwen3.8-27b
+    temperature: 0.0
+    max_tokens: 2500
+    extra:
+      provider: {order: [deepinfra], allow_fallbacks: false}
+      reasoning: {enabled: false}
+  synth:
+    id: qwen/qwen3.7-flash
+    temperature: 0.2
+    max_tokens: 700
+    extra:
+      provider: {order: [alibaba], allow_fallbacks: false}
+      reasoning: {enabled: false}

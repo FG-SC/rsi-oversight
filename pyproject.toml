@@ -1,0 +1,12 @@
+[project]
+name = "rsi-oversight"
+version = "0.1.0"
+description = "Controlled testbed for recursive evaluation improvement on SHADE-Arena"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.31",
+  "pyyaml>=6.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["oversight/tests"]
